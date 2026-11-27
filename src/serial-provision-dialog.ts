@@ -164,6 +164,11 @@ class SerialProvisionDialog extends LitElement {
   // Show the configure form while already provisioned, to change the network.
   @state() private _reprovision = false;
 
+  // undefined = not fetched yet, null = not supported by firmware
+  @state() private _hostname?: string | null;
+  @state() private _editingHostname = false;
+  @state() private _hostnameError?: string;
+
   private _unsubSSIDs?: () => Promise<void>;
 
   @query("md-outlined-select") private _selectSSID!: MdOutlinedSelect;
@@ -171,6 +176,8 @@ class SerialProvisionDialog extends LitElement {
   private _inputSSID!: MdOutlinedTextField;
   @query("md-outlined-text-field[name=password]")
   private _inputPassword?: MdOutlinedTextField;
+  @query("md-outlined-text-field[name=hostname]")
+  private _inputHostname?: MdOutlinedTextField;
 
   protected render() {
     if (!this.port) {
@@ -410,24 +417,82 @@ class SerialProvisionDialog extends LitElement {
   }
 
   _renderDeviceInfo(): TemplateResult {
+    const canEditHostname =
+      this._hostname !== undefined &&
+      this._hostname !== null &&
+      (this._client?.state === ImprovSerialCurrentState.READY ||
+        this._client?.state === ImprovSerialCurrentState.PROVISIONED);
+
     return html`<div class="device-info">
       <div>${infoIcon}Device Info</div>
       <div>Name<span>${this._client!.info!.name}</span></div>
+      ${this._hostname !== undefined && this._hostname !== null
+        ? html`<div>
+            Hostname
+            <span>
+              ${this._hostname || "(none)"}
+              ${canEditHostname && !this._editingHostname
+                ? html`<button
+                    type="button"
+                    class="link-button"
+                    @click=${() => {
+                      this._hostnameError = undefined;
+                      this._editingHostname = true;
+                    }}
+                  >
+                    Edit
+                  </button>`
+                : nothing}
+            </span>
+          </div>`
+        : nothing}
+      ${this._editingHostname
+        ? html`
+            <div class="hostname-edit">
+              <md-outlined-text-field
+                label="Hostname"
+                name="hostname"
+                maxlength="255"
+                .value=${this._hostname || ""}
+                @keydown=${(ev: KeyboardEvent) => {
+                  if (ev.key === "Enter") {
+                    ev.preventDefault();
+                    this._saveHostname();
+                  }
+                }}
+              ></md-outlined-text-field>
+              ${this._hostnameError
+                ? html`<p class="error">${this._hostnameError}</p>`
+                : nothing}
+              <div class="hostname-actions">
+                <md-outlined-button
+                  type="button"
+                  @click=${() => {
+                    this._editingHostname = false;
+                    this._hostnameError = undefined;
+                  }}
+                  >Cancel</md-outlined-button
+                >
+                <md-filled-button
+                  type="button"
+                  @click=${this._saveHostname}
+                  >Save Hostname</md-filled-button
+                >
+              </div>
+            </div>
+          `
+        : nothing}
       <div>Firmware<span>${this._client!.info!.firmware}</span></div>
       <div>Version<span>${this._client!.info!.version}</span></div>
       <div>Chip<span>${this._client!.info!.chipFamily}</span></div>
-      ${
-        this._client!.info!.osName
-          ? html`<div>OS<span>${this._client!.info!.osName}</span></div>`
-          : nothing
-      }
-      ${
-        this._client!.info!.osVersion
-          ? html`<div>
-              OS Version<span>${this._client!.info!.osVersion}</span>
-            </div>`
-          : nothing
-      }
+      ${this._client!.info!.osName
+        ? html`<div>OS<span>${this._client!.info!.osName}</span></div>`
+        : nothing}
+      ${this._client!.info!.osVersion
+        ? html`<div>
+            OS Version<span>${this._client!.info!.osVersion}</span>
+          </div>`
+        : nothing}
     </div>`;
   }
 
@@ -486,6 +551,31 @@ class SerialProvisionDialog extends LitElement {
     const unsubscribe = this._unsubSSIDs;
     this._unsubSSIDs = undefined;
     await unsubscribe();
+  }
+
+  private async _saveHostname() {
+    const newHostname = this._inputHostname?.value.trim() ?? "";
+    if (!/^[a-zA-Z0-9-]{1,255}$/.test(newHostname)) {
+      this._hostnameError =
+        "Hostname must be 1–255 characters using only letters, numbers, and hyphens.";
+      return;
+    }
+
+    this._hostnameError = undefined;
+    this._busy = true;
+    await this._stopScanning();
+    try {
+      this._hostname = await this._client!.setHostname(newHostname);
+      this._editingHostname = false;
+    } catch (err: any) {
+      if (err?.message === "BAD_HOSTNAME") {
+        this._hostnameError = "Device rejected hostname (Bad Hostname).";
+      } else {
+        this._hostnameError = err?.message || "Failed to set hostname.";
+      }
+    } finally {
+      this._busy = false;
+    }
   }
 
   private async _provision() {
@@ -591,6 +681,12 @@ class SerialProvisionDialog extends LitElement {
     if (client.nextUrl) {
       this.requestUpdate();
     }
+    try {
+      this._hostname = await client.getHostname();
+    } catch (err) {
+      console.warn("getHostname failed:", err);
+      this._hostname = null;
+    }
     this._client = client;
     // Scanning starts from `_syncScanning` once the configure form is shown.
   }
@@ -619,6 +715,29 @@ class SerialProvisionDialog extends LitElement {
   }
 
   static styles = css`
+    .link-button {
+      background: none;
+      border: none;
+      color: var(--improv-primary-color, #03a9f4);
+      cursor: pointer;
+      font: inherit;
+      margin-left: 8px;
+      padding: 0;
+      text-decoration: underline;
+    }
+
+    .hostname-edit {
+      display: block !important;
+      margin-top: 8px;
+    }
+
+    .hostname-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
     :host {
       --md-dialog-max-width: 390px;
       --md-dialog-container-max-block-size: none !important;
