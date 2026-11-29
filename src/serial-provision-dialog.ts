@@ -169,7 +169,7 @@ class SerialProvisionDialog extends LitElement {
   @state() private _editingHostname = false;
   @state() private _hostnameError?: string;
 
-    // Add device name state properties
+  // Add device name state properties
   @state() private _deviceName?: string | null;
   @state() private _editingDeviceName = false;
   @state() private _deviceNameError?: string;
@@ -446,123 +446,137 @@ class SerialProvisionDialog extends LitElement {
         Name
         <span>
           ${displayName}
-          ${canEditDeviceName && !this._editingDeviceName
-            ? html`<button
-                type="button"
-                class="link-button"
-                @click=${() => {
-                  this._deviceNameError = undefined;
-                  this._editingDeviceName = true;
-                }}
-              >
-                Edit
-              </button>`
-            : nothing}
+          ${
+            canEditDeviceName && !this._editingDeviceName
+              ? html`<button
+                  type="button"
+                  class="link-button"
+                  @click=${() => {
+                    this._deviceNameError = undefined;
+                    this._editingDeviceName = true;
+                  }}
+                >
+                  Edit
+                </button>`
+              : nothing
+          }
         </span>
       </div>
-      ${this._editingDeviceName
-        ? html`
-            <div class="hostname-edit">
-              <md-outlined-text-field
-                label="Device Name"
-                name="device_name"
-                maxlength="255"
-                .value=${this._deviceName || ""}
-                @keydown=${(ev: KeyboardEvent) => {
-                  if (ev.key === "Enter") {
-                    ev.preventDefault();
-                    this._saveDeviceName();
-                  }
-                }}
-              ></md-outlined-text-field>
-              ${this._deviceNameError
-                ? html`<p class="error">${this._deviceNameError}</p>`
-                : nothing}
-              <div class="hostname-actions">
-                <md-outlined-button
-                  type="button"
-                  @click=${() => {
-                    this._editingDeviceName = false;
-                    this._deviceNameError = undefined;
+      ${
+        this._editingDeviceName
+          ? html`
+              <div class="hostname-edit">
+                <md-outlined-text-field
+                  label="Device Name"
+                  name="device_name"
+                  maxlength="255"
+                  .value=${this._deviceName || ""}
+                  @keydown=${(ev: KeyboardEvent) => {
+                    if (ev.key === "Enter") {
+                      ev.preventDefault();
+                      this._saveDeviceName();
+                    }
                   }}
-                  >Cancel</md-outlined-button
-                >
-                <md-filled-button
-                  type="button"
-                  @click=${this._saveDeviceName}
-                  >Save Name</md-filled-button
-                >
-              </div>
-            </div>
-          `
-        : nothing}
-      ${this._hostname !== undefined && this._hostname !== null
-        ? html`<div>
-            Hostname
-            <span>
-              ${this._hostname || "(none)"}
-              ${canEditHostname && !this._editingHostname
-                ? html`<button
+                ></md-outlined-text-field>
+                ${
+                  this._deviceNameError
+                    ? html`<p class="error">${this._deviceNameError}</p>`
+                    : nothing
+                }
+                <div class="hostname-actions">
+                  <md-outlined-button
                     type="button"
-                    class="link-button"
                     @click=${() => {
-                      this._hostnameError = undefined;
-                      this._editingHostname = true;
+                      this._editingDeviceName = false;
+                      this._deviceNameError = undefined;
                     }}
+                    >Cancel</md-outlined-button
                   >
-                    Edit
-                  </button>`
-                : nothing}
-            </span>
-          </div>`
-        : nothing}
-      ${this._editingHostname
-        ? html`
-            <div class="hostname-edit">
-              <md-outlined-text-field
-                label="Hostname"
-                name="hostname"
-                maxlength="255"
-                .value=${this._hostname || ""}
-                @keydown=${(ev: KeyboardEvent) => {
-                  if (ev.key === "Enter") {
-                    ev.preventDefault();
-                    this._saveHostname();
-                  }
-                }}
-              ></md-outlined-text-field>
-              ${this._hostnameError
-                ? html`<p class="error">${this._hostnameError}</p>`
-                : nothing}
-              <div class="hostname-actions">
-                <md-outlined-button
-                  type="button"
-                  @click=${() => {
-                    this._editingHostname = false;
-                    this._hostnameError = undefined;
-                  }}
-                  >Cancel</md-outlined-button
-                >
-                <md-filled-button
-                  type="button"
-                  @click=${this._saveHostname}
-                  >Save Hostname</md-filled-button
-                >
+                  <md-filled-button type="button" @click=${this._saveDeviceName}
+                    >Save Name</md-filled-button
+                  >
+                </div>
               </div>
-            </div>
-          `
-        : nothing}
+            `
+          : nothing
+      }
+      ${
+        this._hostname !== undefined && this._hostname !== null
+          ? html`<div>
+              Hostname
+              <span>
+                ${this._hostname || "(none)"}
+                ${
+                  canEditHostname && !this._editingHostname
+                    ? html`<button
+                        type="button"
+                        class="link-button"
+                        @click=${() => {
+                          this._hostnameError = undefined;
+                          this._editingHostname = true;
+                        }}
+                      >
+                        Edit
+                      </button>`
+                    : nothing
+                }
+              </span>
+            </div>`
+          : nothing
+      }
+      ${
+        this._editingHostname
+          ? html`
+              <div class="hostname-edit">
+                <md-outlined-text-field
+                  label="Hostname"
+                  name="hostname"
+                  maxlength="255"
+                  .value=${this._hostname || ""}
+                  @keydown=${(ev: KeyboardEvent) => {
+                    if (ev.key === "Enter") {
+                      ev.preventDefault();
+                      this._saveHostname();
+                    }
+                  }}
+                ></md-outlined-text-field>
+                ${
+                  this._hostnameError
+                    ? html`<p class="error">${this._hostnameError}</p>`
+                    : nothing
+                }
+                <div class="hostname-actions">
+                  <md-outlined-button
+                    type="button"
+                    @click=${() => {
+                      this._editingHostname = false;
+                      this._hostnameError = undefined;
+                    }}
+                    >Cancel</md-outlined-button
+                  >
+                  <md-filled-button type="button" @click=${this._saveHostname}
+                    >Save Hostname</md-filled-button
+                  >
+                </div>
+              </div>
+            `
+          : nothing
+      }
       <div>Firmware<span>${this._client!.info!.firmware}</span></div>
       <div>Version<span>${this._client!.info!.version}</span></div>
       <div>Chip<span>${this._client!.info!.chipFamily}</span></div>
-      ${this._client!.info!.osName
-        ? html`<div>OS<span>${this._client!.info!.osName}</span></div>`
-        : nothing}
-      ${this._client!.info!.osVersion
-        ? html`<div>
-            OS Version<span>${this._client!.info!.osVersion}</span>
-          </div>`
-        : nothing}
+      ${
+        this._client!.info!.osName
+          ? html`<div>OS<span>${this._client!.info!.osName}</span></div>`
+          : nothing
+      }
+      ${
+        this._client!.info!.osVersion
+          ? html`<div>
+              OS Version<span>${this._client!.info!.osVersion}</span>
+            </div>`
+          : nothing
+      }
     </div>`;
   }
 
