@@ -1,5 +1,4 @@
-import { SerialLaunchButton } from "./serial-launch-button.js";
-import { fireEvent } from "./util/fire-event.js";
+import type { SerialLaunchButton } from "./serial-launch-button.js";
 
 export const startProvisioning = async (button: SerialLaunchButton) => {
   import("./serial-provision-dialog.js");
@@ -26,7 +25,19 @@ export const startProvisioning = async (button: SerialLaunchButton) => {
     "closed",
     async (ev: any) => {
       await port!.close();
-      fireEvent(button, "closed" as any, ev.detail);
+      // Inlined instead of using util/fire-event on purpose: anything shared
+      // between this entry code and the lazily loaded dialog chunk gets
+      // hoisted into the entry, making the dialog chunk import the entry. CDNs
+      // that redirect a version-range URL then evaluate the entry twice, and
+      // its customElements.define throws.
+      button.dispatchEvent(
+        new CustomEvent("closed", {
+          bubbles: true,
+          cancelable: false,
+          composed: true,
+          detail: ev.detail,
+        }),
+      );
     },
     { once: true },
   );
