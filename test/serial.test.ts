@@ -586,3 +586,35 @@ describe("ImprovSerial network state polling", () => {
     expect(sends).toBe(sendsAtClose);
   });
 });
+
+describe("ImprovSerial initialize", () => {
+  it("leaves no unhandled rejection when detection times out first", async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => unhandled.push(reason);
+    process.on("unhandledRejection", onUnhandled);
+    try {
+      const client: any = newClient();
+      client._processInput = () => {
+        client._reader = {};
+      };
+      client.close = async () => {};
+      // The device never answers: the state request fails after the timeout.
+      client.requestCurrentState = () =>
+        new Promise((_, reject) =>
+          setTimeout(
+            () => reject(new Error("Error fetching current state: TIMEOUT")),
+            40,
+          ),
+        );
+
+      await expect(client.initialize(10)).rejects.toThrow(
+        "Improv Wi-Fi Serial not detected",
+      );
+      await sleep(80);
+
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+    }
+  });
+});
