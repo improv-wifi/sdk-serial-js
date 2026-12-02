@@ -600,6 +600,8 @@ class SerialProvisionDialog extends LitElement {
     const eventData = {
       improv: false,
       provisioned: false,
+      // Closed from the error state, as opposed to a cancel while connecting.
+      error: this._state === "ERROR",
     };
     if (this._client) {
       eventData.improv = true;
