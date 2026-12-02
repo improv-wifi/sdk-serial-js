@@ -186,7 +186,7 @@ export class ImprovSerial extends EventTarget {
     // miss our request, so re-send it every second until it responds.
     let retryInterval: ReturnType<typeof setInterval> | undefined;
     try {
-      await new Promise(async (resolve, reject) => {
+      await new Promise((resolve, reject) => {
         setTimeout(
           () => reject(new Error("Improv Wi-Fi Serial not detected")),
           timeout,
@@ -195,8 +195,9 @@ export class ImprovSerial extends EventTarget {
           () => this._sendRPC(ImprovSerialRPCCommand.REQUEST_CURRENT_STATE, []),
           1000,
         );
-        await this.requestCurrentState();
-        resolve(undefined);
+        // Chained, not awaited: a request that fails after the timeout won
+        // settles the already-rejected promise (a no-op), never unhandled.
+        this.requestCurrentState().then(resolve, reject);
       });
       clearInterval(retryInterval);
       await this.requestInfo();
