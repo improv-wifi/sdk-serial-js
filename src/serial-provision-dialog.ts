@@ -180,14 +180,15 @@ class SerialProvisionDialog extends LitElement {
     let content: TemplateResult;
     let actions: TemplateResult | undefined;
 
-    if (this._state === "CONNECTING" || !this._client) {
-      content = this._renderProgress("Connecting");
-    } else if (this._state === "ERROR") {
+    // ERROR first: a failed detection never sets _client.
+    if (this._state === "ERROR") {
       content = this._renderMessage(
         ERROR_ICON,
         `An error occurred. ${this._error}`,
       );
       actions = this._renderCloseAction();
+    } else if (this._state === "CONNECTING" || !this._client) {
+      content = this._renderProgress("Connecting");
     } else if (this._client!.state === ImprovSerialCurrentState.STOPPED) {
       content = this._renderMessage(
         ERROR_ICON,
