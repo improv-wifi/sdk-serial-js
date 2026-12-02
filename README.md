@@ -58,7 +58,7 @@ When the dialog is closed, a `closed` event will be fired on both `<improv-wifi-
 
  - `improv`: Boolean indicating if we connected to a device running Improv.
  - `provisioned`: Boolean indicating if the device is connected to Wi-Fi.
- - `error`: Boolean indicating if the dialog was showing an error when it closed, for example because no Improv device answered. False when the user closed it while it was still connecting.
+ - `error`: Boolean indicating if the dialog closed from its error state: the serial connection could not be set up, no Improv device answered, or the device disconnected. False when the user closed it while it was still connecting, and on the Wi-Fi-off and provisioning error screens.
 
 ## Browser Support
 

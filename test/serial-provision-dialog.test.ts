@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// A device that never answers: detection rejects, as on a board that didn't boot.
-// Detection rejects (a device that never answers) unless a test holds it pending.
-let detect: () => Promise<unknown> = () =>
+// Detection rejects, as on a board that never boots, unless a test holds it pending.
+const neverAnswers = () =>
   Promise.reject(new Error("Improv Wi-Fi Serial not detected"));
+let detect: () => Promise<unknown> = neverAnswers;
 vi.mock("../src/serial.js", () => ({
   ImprovSerial: class extends EventTarget {
     initialize() {
@@ -30,6 +30,7 @@ import "../src/serial-provision-dialog";
 
 afterEach(() => {
   document.body.innerHTML = "";
+  detect = neverAnswers;
 });
 
 describe("SerialProvisionDialog", () => {
